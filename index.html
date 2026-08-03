@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบบันทึกผลการตรวจอุปกรณ์ความปลอดภัย</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Noto+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#EEF2F0;
+    --card:#FFFFFF;
+    --ink:#1C2B29;
+    --ink-soft:#5A6A66;
+    --line:#DDE3E0;
+    --teal:#2F6F5E;
+    --teal-dark:#1E4A3F;
+    --teal-tint:#E3F0EB;
+    --amber:#C98A3D;
+    --amber-tint:#FBEEDD;
+    --danger:#B4483D;
+    --danger-tint:#F8E9E7;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Noto Sans Thai','Segoe UI',sans-serif;
+    padding:32px 16px 80px;
+  }
+  .wrap{max-width:960px;margin:0 auto;}
+  header{margin-bottom:28px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.08em;
+    color:var(--teal);
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:30px;
+    margin:0 0 6px;
+    color:var(--teal-dark);
+  }
+  header p{margin:0;color:var(--ink-soft);font-size:14.5px;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:24px 26px;
+    margin-bottom:20px;
+  }
+  .section-tag{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;color:var(--teal);
+    background:var(--teal-tint);
+    border-radius:20px;padding:4px 12px;
+    margin-bottom:14px;
+  }
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field.full{grid-column:1/-1;}
+  label{font-size:13px;color:var(--ink-soft);font-weight:500;}
+  input, select{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:9px 11px;
+    font-size:14.5px;
+    font-family:inherit;
+    color:var(--ink);
+    background:#FCFDFC;
+    outline:none;
+    transition:border-color .15s;
+  }
+  input:focus, select:focus{border-color:var(--teal);}
+
+  .divider{height:1px;background:var(--line);margin:20px 0;}
+
+  .equip-block{
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px 18px;
+    margin-bottom:14px;
+  }
+  .equip-title{
+    font-weight:500;font-size:15px;margin:0 0 12px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .equip-title .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);}
+  .score-cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  .score-cols .field label{font-size:12.5px;}
+  .score-cols input{font-family:'IBM Plex Mono',monospace;text-align:center;}
+  .row-total{
+    margin-top:10px;font-size:13px;color:var(--ink-soft);
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .row-total b{color:var(--teal-dark);}
+  .row-warn{color:var(--danger);font-weight:500;}
+
+  .btn{
+    border:none;border-radius:8px;
+    padding:11px 20px;
+    font-family:'Noto Sans Thai',sans-serif;
+    font-weight:500;font-size:14.5px;
+    cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:opacity .15s, transform .1s;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn-primary{background:var(--teal);color:#fff;}
+  .btn-primary:hover{background:var(--teal-dark);}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink);}
+  .btn-ghost:hover{background:#F5F6F5;}
+  .btn-amber{background:var(--amber);color:#fff;}
+  .btn-amber:hover{opacity:.9;}
+  .btn-danger-outline{background:transparent;border:1px solid var(--danger);color:var(--danger);}
+  .btn-danger-outline:hover{background:var(--danger-tint);}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}
+
+  .table-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+  .count-pill{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--ink-soft);}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  thead th{
+    text-align:left;font-weight:500;color:var(--ink-soft);
+    font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;
+    padding:8px 8px;border-bottom:1px solid var(--line);
+    font-family:'IBM Plex Mono',monospace;
+  }
+  tbody td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  tbody tr:hover{background:#FAFBFA;}
+  .pass-num{color:var(--teal-dark);font-family:'IBM Plex Mono',monospace;}
+  .fail-num{color:var(--danger);font-family:'IBM Plex Mono',monospace;font-weight:500;}
+  .fail-num.zero{color:var(--ink-soft);font-weight:400;}
+  .area-badge{
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;
+    background:var(--teal-tint);color:var(--teal-dark);
+    padding:3px 9px;border-radius:12px;
+  }
+  .icon-btn{
+    background:none;border:none;cursor:pointer;color:var(--ink-soft);
+    padding:4px 6px;border-radius:6px;font-size:13px;
+  }
+  .icon-btn:hover{background:#F0F1F0;color:var(--danger);}
+  .empty-state{
+    text-align:center;padding:40px 20px;color:var(--ink-soft);font-size:14px;
+  }
+  .summary-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:12px;margin-bottom:18px;
+  }
+  .equip-summary{
+    background:var(--teal-tint);border-radius:10px;padding:14px 16px;
+  }
+  .equip-summary-title{
+    font-size:13px;font-weight:500;color:var(--teal-dark);margin:0 0 10px;
+    display:flex;align-items:center;gap:6px;
+  }
+  .equip-summary-stats{display:flex;gap:16px;}
+  .mini-stat{display:flex;flex-direction:column;gap:2px;}
+  .mini-stat-label{font-size:11px;color:var(--ink-soft);}
+  .mini-stat-value{font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;color:var(--teal-dark);}
+  .mini-stat-value.fail{color:var(--danger);}
+  .file-input-label{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px dashed var(--line);border-radius:8px;
+    padding:11px 20px;cursor:pointer;font-size:14.5px;font-weight:500;color:var(--ink);
+  }
+  .file-input-label:hover{border-color:var(--teal);}
+  #excelFile{display:none;}
+  .hint{font-size:12.5px;color:var(--ink-soft);margin-top:8px;}
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--teal-dark);color:#fff;padding:10px 20px;border-radius:8px;
+    font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+  @media(max-width:640px){
+    body{padding:20px 12px 96px;}
+    .wrap{max-width:100%;}
+    header{margin-bottom:20px;}
+    h1{font-size:24px;}
+    header p{font-size:13.5px;}
+    .card{padding:18px 16px;border-radius:12px;margin-bottom:14px;}
+    .grid, .score-cols{grid-template-columns:1fr 1fr;}
+    .field.full{grid-column:1/-1;}
+    input, select{
+      font-size:16px;
+      padding:12px 12px;
+      min-height:46px;
+    }
+    .equip-block{padding:14px 14px;margin-bottom:12px;}
+    .equip-title{font-size:14.5px;}
+    .score-cols{gap:10px;}
+    .score-cols .field label{font-size:12px;}
+    table{font-size:11.5px;}
+    .btn{
+      min-height:46px;
+      font-size:15px;
+      flex:1 1 auto;
+      justify-content:center;
+    }
+    .btn-row{gap:8px;}
+    #inspectForm .btn-row{
+      flex-direction:column;
+      align-items:stretch;
+      gap:8px;
+      margin-top:14px;
+    }
+    #inspectForm .btn-row button{width:100%;}
+    #inspectForm .btn-row .btn-ghost{
+      order:2;
+      min-height:40px;
+      font-size:13.5px;
+      padding:8px;
+    }
+    #inspectForm .btn-row .btn-primary{order:1;}
+    .file-input-label{min-height:46px;font-size:14px;justify-content:center;flex:1 1 auto;}
+    .summary-grid{grid-template-columns:1fr;}
+    .equip-summary-stats{justify-content:space-between;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">ระบบติดตามความปลอดภัย</div>
+    <h1>บันทึกผลการตรวจอุปกรณ์ความปลอดภัย</h1>
+    <p>บันทึกจำนวนตรวจ ผ่าน และไม่ผ่าน ของถังดับเพลิง สาย Safety Harness และผ้ากันไฟ ต่อรอบการตรวจ</p>
+  </header>
+
+  <form class="card" id="inspectForm">
+    <div class="section-tag">ข้อมูลผู้ตรวจ</div>
+    <div class="grid">
+      <div class="field">
+        <label for="fname">ชื่อ</label>
+        <input type="text" id="fname" required placeholder="เช่น สมชาย">
+      </div>
+      <div class="field">
+        <label for="lname">นามสกุล</label>
+        <input type="text" id="lname" required placeholder="เช่น ใจดี">
+      </div>
+      <div class="field">
+        <label for="idate">วันที่ตรวจ</label>
+        <input type="date" id="idate" required>
+      </div>
+      <div class="field">
+        <label for="area">พื้นที่</label>
+        <select id="area" required>
+          <option value="" disabled selected>เลือกพื้นที่</option>
+          <option value="ARU">ARU</option>
+          <option value="TGTU">TGTU</option>
+          <option value="SRU">SRU</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-tag">ผลการตรวจอุปกรณ์</div>
+
+    <div class="equip-block">
+      <p class="equip-title"><span class="dot"></span>ถังดับเพลิง</p>
+      <div class="score-cols">
+        <div class="field"><label for="ext_total">จำนวนที่ตรวจ</label><input type="number" id="ext_total" min="0" value="0"></div>
+        <div class="field"><label for="ext_pass">ผ่าน</label><input type="number" id="ext_pass" min="0" value="0"></div>
+        <div class="field"><label for="ext_fail">ไม่ผ่าน</label><input type="number" id="ext_fail" min="0" value="0"></div>
+      </div>
+      <p class="row-total" id="ext_check"></p>
+    </div>
+
+    <div class="equip-block">
+      <p class="equip-title"><span class="dot"></span>สาย Safety Harness</p>
+      <div class="score-cols">
+        <div class="field"><label for="harness_total">จำนวนที่ตรวจ</label><input type="number" id="harness_total" min="0" value="0"></div>
+        <div class="field"><label for="harness_pass">ผ่าน</label><input type="number" id="harness_pass" min="0" value="0"></div>
+        <div class="field"><label for="harness_fail">ไม่ผ่าน</label><input type="number" id="harness_fail" min="0" value="0"></div>
+      </div>
+      <p class="row-total" id="harness_check"></p>
+    </div>
+
+    <div class="equip-block">
+      <p class="equip-title"><span class="dot"></span>ผ้ากันไฟ</p>
+      <div class="score-cols">
+        <div class="field"><label for="blanket_total">จำนวนที่ตรวจ</label><input type="number" id="blanket_total" min="0" value="0"></div>
+        <div class="field"><label for="blanket_pass">ผ่าน</label><input type="number" id="blanket_pass" min="0" value="0"></div>
+        <div class="field"><label for="blanket_fail">ไม่ผ่าน</label><input type="number" id="blanket_fail" min="0" value="0"></div>
+      </div>
+      <p class="row-total" id="blanket_check"></p>
+    </div>
+
+    <div class="btn-row">
+      <button type="submit" class="btn btn-primary">บันทึกข้อมูล</button>
+      <button type="reset" class="btn btn-ghost">ล้างแบบฟอร์ม</button>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="table-toolbar">
+      <div class="section-tag">สรุปผลการตรวจทั้งหมด</div>
+      <div class="count-pill" id="countPill">ทั้งหมด 0 รอบ</div>
+    </div>
+
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <div style="overflow-x:auto;">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>วันที่</th>
+            <th>ผู้ตรวจ</th>
+            <th>พื้นที่</th>
+            <th>ถัง ตรวจ/ผ่าน/ไม่ผ่าน</th>
+            <th>Harness ตรวจ/ผ่าน/ไม่ผ่าน</th>
+            <th>ผ้ากันไฟ ตรวจ/ผ่าน/ไม่ผ่าน</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState">ยังไม่มีข้อมูล — กรอกแบบฟอร์มด้านบนเพื่อเริ่มบันทึก</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-amber" id="exportBtn">ส่งออกเป็น Excel</button>
+      <label class="file-input-label" for="excelFile">นำเข้าจาก Excel</label>
+      <input type="file" id="excelFile" accept=".xlsx,.xls">
+      <button class="btn btn-danger-outline" id="clearAllBtn">ล้างข้อมูลทั้งหมด</button>
+    </div>
+    <p class="hint">การนำเข้าจะเพิ่มข้อมูลจากไฟล์ต่อจากรายการปัจจุบัน ใช้เพื่อรวมไฟล์ที่แต่ละคนส่งออกไว้เข้าด้วยกัน</p>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let records = [];
+
+const form = document.getElementById('inspectForm');
+const tableBody = document.getElementById('tableBody');
+const emptyState = document.getElementById('emptyState');
+const countPill = document.getElementById('countPill');
+const toast = document.getElementById('toast');
+
+const equipIds = ['ext','harness','blanket'];
+
+function checkRow(prefix){
+  const total = parseInt(document.getElementById(prefix+'_total').value) || 0;
+  const pass = parseInt(document.getElementById(prefix+'_pass').value) || 0;
+  const fail = parseInt(document.getElementById(prefix+'_fail').value) || 0;
+  const el = document.getElementById(prefix+'_check');
+  if(pass + fail !== total && total > 0){
+    el.innerHTML = `<span class="row-warn">ผ่าน + ไม่ผ่าน (${pass + fail}) ไม่เท่ากับจำนวนที่ตรวจ (${total})</span>`;
+  } else {
+    el.textContent = '';
+  }
+}
+equipIds.forEach(p => {
+  ['_total','_pass','_fail'].forEach(suffix => {
+    document.getElementById(p+suffix).addEventListener('input', () => checkRow(p));
+  });
+});
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+function setDefaultDate(){
+  document.getElementById('idate').value = new Date().toISOString().slice(0,10);
+}
+
+function render(){
+  tableBody.innerHTML = '';
+  const sums = {
+    ext: {total:0, pass:0, fail:0, label:'ถังดับเพลิง'},
+    harness: {total:0, pass:0, fail:0, label:'สาย Safety Harness'},
+    blanket: {total:0, pass:0, fail:0, label:'ผ้ากันไฟ'}
+  };
+
+  if(records.length === 0){
+    emptyState.style.display = 'block';
+    document.getElementById('dataTable').style.display = 'none';
+  } else {
+    emptyState.style.display = 'none';
+    document.getElementById('dataTable').style.display = 'table';
+    records.forEach((r, i) => {
+      equipIds.forEach(p => {
+        sums[p].total += r[p].total;
+        sums[p].pass += r[p].pass;
+        sums[p].fail += r[p].fail;
+      });
+      const tr = document.createElement('tr');
+      const cell = (e) => `${e.total} / <span class="pass-num">${e.pass}</span> / <span class="fail-num ${e.fail===0?'zero':''}">${e.fail}</span>`;
+      tr.innerHTML = `
+        <td>${r.idate || '-'}</td>
+        <td>${r.fname} ${r.lname}</td>
+        <td><span class="area-badge">${r.area}</span></td>
+        <td>${cell(r.ext)}</td>
+        <td>${cell(r.harness)}</td>
+        <td>${cell(r.blanket)}</td>
+        <td><button class="icon-btn" data-index="${i}" title="ลบรายการนี้">ลบ</button></td>
+      `;
+      tableBody.appendChild(tr);
+    });
+  }
+  countPill.textContent = `ทั้งหมด ${records.length} รอบ`;
+
+  const grid = document.getElementById('summaryGrid');
+  grid.innerHTML = equipIds.map(p => {
+    const s = sums[p];
+    return `
+      <div class="equip-summary">
+        <p class="equip-summary-title">${s.label}</p>
+        <div class="equip-summary-stats">
+          <div class="mini-stat"><span class="mini-stat-label">ตรวจ</span><span class="mini-stat-value">${s.total}</span></div>
+          <div class="mini-stat"><span class="mini-stat-label">ผ่าน</span><span class="mini-stat-value">${s.pass}</span></div>
+          <div class="mini-stat"><span class="mini-stat-label">ไม่ผ่าน</span><span class="mini-stat-value fail">${s.fail}</span></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+tableBody.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-index]');
+  if(!btn) return;
+  const idx = parseInt(btn.dataset.index);
+  records.splice(idx, 1);
+  render();
+});
+
+function readEquip(prefix){
+  return {
+    total: parseInt(document.getElementById(prefix+'_total').value) || 0,
+    pass: parseInt(document.getElementById(prefix+'_pass').value) || 0,
+    fail: parseInt(document.getElementById(prefix+'_fail').value) || 0
+  };
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const area = document.getElementById('area').value;
+  if(!area){ showToast('กรุณาเลือกพื้นที่'); return; }
+  const record = {
+    fname: document.getElementById('fname').value.trim(),
+    lname: document.getElementById('lname').value.trim(),
+    idate: document.getElementById('idate').value,
+    area: area,
+    ext: readEquip('ext'),
+    harness: readEquip('harness'),
+    blanket: readEquip('blanket')
+  };
+  records.push(record);
+  render();
+  form.reset();
+  setDefaultDate();
+  equipIds.forEach(p => document.getElementById(p+'_check').textContent = '');
+  showToast('บันทึกข้อมูลเรียบร้อย');
+  document.getElementById('fname').focus();
+});
+
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  if(records.length === 0) return;
+  if(confirm('ต้องการล้างข้อมูลทั้งหมดใช่หรือไม่?')){
+    records = [];
+    render();
+    showToast('ล้างข้อมูลทั้งหมดแล้ว');
+  }
+});
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  if(records.length === 0){
+    showToast('ยังไม่มีข้อมูลให้ส่งออก');
+    return;
+  }
+  const rows = records.map(r => ({
+    'วันที่ตรวจ': r.idate,
+    'ชื่อ': r.fname,
+    'นามสกุล': r.lname,
+    'พื้นที่': r.area,
+    'ถัง-ตรวจ': r.ext.total, 'ถัง-ผ่าน': r.ext.pass, 'ถัง-ไม่ผ่าน': r.ext.fail,
+    'Harness-ตรวจ': r.harness.total, 'Harness-ผ่าน': r.harness.pass, 'Harness-ไม่ผ่าน': r.harness.fail,
+    'ผ้ากันไฟ-ตรวจ': r.blanket.total, 'ผ้ากันไฟ-ผ่าน': r.blanket.pass, 'ผ้ากันไฟ-ไม่ผ่าน': r.blanket.fail
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{wch:12},{wch:12},{wch:12},{wch:8},{wch:9},{wch:9},{wch:11},{wch:12},{wch:12},{wch:14},{wch:12},{wch:12},{wch:14}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Safety Inspection');
+  const today = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `Safety_Inspection_${today}.xlsx`);
+  showToast('ส่งออกไฟล์ Excel เรียบร้อย');
+});
+
+document.getElementById('excelFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    try{
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws);
+      let added = 0;
+      json.forEach(row => {
+        const fname = row['ชื่อ'];
+        const lname = row['นามสกุล'];
+        if(!fname && !lname) return;
+        records.push({
+          fname: fname || '',
+          lname: lname || '',
+          idate: row['วันที่ตรวจ'] || '',
+          area: row['พื้นที่'] || '',
+          ext: {
+            total: parseInt(row['ถัง-ตรวจ']) || 0,
+            pass: parseInt(row['ถัง-ผ่าน']) || 0,
+            fail: parseInt(row['ถัง-ไม่ผ่าน']) || 0
+          },
+          harness: {
+            total: parseInt(row['Harness-ตรวจ']) || 0,
+            pass: parseInt(row['Harness-ผ่าน']) || 0,
+            fail: parseInt(row['Harness-ไม่ผ่าน']) || 0
+          },
+          blanket: {
+            total: parseInt(row['ผ้ากันไฟ-ตรวจ']) || 0,
+            pass: parseInt(row['ผ้ากันไฟ-ผ่าน']) || 0,
+            fail: parseInt(row['ผ้ากันไฟ-ไม่ผ่าน']) || 0
+          }
+        });
+        added++;
+      });
+      render();
+      showToast(`นำเข้าข้อมูล ${added} รายการเรียบร้อย`);
+    } catch(err){
+      showToast('ไม่สามารถอ่านไฟล์นี้ได้');
+    }
+    e.target.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+render();
+setDefaultDate();
+</script>
+</body>
+</html>
